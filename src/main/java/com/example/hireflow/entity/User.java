@@ -78,5 +78,6 @@ public class User {
             cascade = CascadeType.ALL,
             orphanRemoval = true
     )
+    @Builder.Default
     private Set<UserAuthAccount> authAccounts = new HashSet<>();
 }
