@@ -1,5 +1,8 @@
 package com.example.hireflow.exception;
 
+import com.example.hireflow.exception.BadRequestException;
+import com.example.hireflow.exception.DuplicateResourceException;
+import com.example.hireflow.exception.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -38,6 +41,20 @@ public class GlobalExceptionHandler {
                 .body(Map.of(
                         "timestamp", LocalDateTime.now(),
                         "status", 409,
+                        "message", exception.getMessage()
+                ));
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<?> handleBadRequest(
+            BadRequestException exception
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(Map.of(
+                        "timestamp", LocalDateTime.now(),
+                        "status", 400,
                         "message", exception.getMessage()
                 ));
     }
