@@ -948,3 +948,213 @@ HireFlow should ultimately allow a complete journey:
 10. An administrator can moderate the platform and audit important actions.
 
 **The priority is a trustworthy, fully working recruitment lifecycle.** Advanced AI recommendations, resume matching, analytics, and chat can be introduced after the core platform is secure and reliable.
+
+
+---
+
+## 16. Neon PostgreSQL deployment and migration specification
+
+This section extends the existing PostgreSQL design. **Neon is a managed PostgreSQL hosting platform, not a database-engine replacement.** Continue using PostgreSQL, the PostgreSQL JDBC driver, Spring Data JPA, and Hibernate. Do not introduce a Neon-specific ORM or rewrite persistence code.
+
+### 16.1 Target environments
+
+Keep environments isolated:
+
+| Environment | Database target | Purpose |
+|---|---|---|
+| Local development | Existing local PostgreSQL | Developer work and safe experiments |
+| Neon development | Dedicated Neon development branch/database | Remote integration testing |
+| Neon staging (recommended) | Separate Neon branch/database | Release verification |
+| Neon production | Protected production branch/database | Real users and live data |
+
+Never point local tests, seeders, destructive scripts, or agent experiments at production. Use separate credentials for each environment. Prefer Neon branches for isolated development and staging. Confirm the selected Neon project, branch, database, and role before any database write.
+
+The agent must not create, delete, reset, restore, or promote Neon branches on the owner's behalf unless explicitly instructed. Branching is a safety boundary, not permission to access production.
+
+### 16.2 Connection string handling
+
+Obtain credentials from the Neon Console's **Connect** dialog. Do not invent hostnames, database names, usernames, or passwords.
+
+Neon provides:
+- A pooled endpoint whose hostname includes `-pooler`.
+- A direct endpoint whose hostname does not include `-pooler`.
+
+Use the pooled endpoint for normal application traffic when appropriate. Neon uses PgBouncer transaction pooling; session-level state does not persist between transactions. Use the direct endpoint for schema operations, database dumps/restores, and other operations requiring a stable PostgreSQL session.
+
+Spring Boot requires a JDBC URL, not a raw libpq URL. Convert the Neon connection details to the PostgreSQL JDBC form while preserving the actual host, database, and required SSL setting. A typical shape is:
+
+```text
+jdbc:postgresql://<NEON_HOST>/<DATABASE>?sslmode=require
+```
+
+The application must continue to read credentials from environment variables. Do not paste real Neon credentials into source code, documentation, tests, screenshots, commit messages, or agent prompts.
+
+Recommended environment variable contract:
+
+```dotenv
+# Normal runtime application connection (pooled Neon endpoint is preferred)
+DB_URL=jdbc:postgresql://<NEON_POOLER_HOST>/<DATABASE>?sslmode=require
+DB_USERNAME=<NEON_ROLE>
+DB_PASSWORD=<NEON_PASSWORD>
+
+# Separate direct connection, reserved for owner-approved schema/data operations
+DB_DIRECT_URL=jdbc:postgresql://<NEON_DIRECT_HOST>/<DATABASE>?sslmode=require
+```
+
+The actual project currently uses `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in `src/main/resources/application.yml`. Preserve those names unless a documented reason requires a coordinated change. `DB_DIRECT_URL` is an optional operational variable and must never silently replace the runtime datasource.
+
+Do not commit `.env`. Ensure `.env`, local secret files, database dumps, and credential-bearing files are excluded by `.gitignore`. If a credential is ever committed or exposed, tell the owner to rotate it; deleting the visible text from a later commit is not sufficient.
+
+### 16.3 Spring Boot configuration requirements
+
+The agent must first inspect the current configuration and confirm compatibility with the actual schema. Do not blindly replace the current configuration.
+
+For a production-like Neon profile:
+- Keep the PostgreSQL JDBC driver and Spring Data JPA.
+- Use the environment-based datasource variables.
+- Require TLS with `sslmode=require`.
+- Use a bounded HikariCP pool sized for the selected Neon compute and expected application instances; do not choose a large pool by guesswork.
+- Set `spring.jpa.open-in-view=false`.
+- Disable SQL statement logging in production.
+- Do not expose datasource URLs, credentials, SQL parameters containing personal data, or secrets in logs.
+- After schema reconciliation, use `spring.jpa.hibernate.ddl-auto=validate` (or a stricter approved setting) rather than allowing production startup to mutate the schema.
+- Keep development-only settings isolated in a development profile.
+- Add connection and readiness checks that do not reveal credentials or internal configuration.
+
+The current repository has `ddl-auto: update` and `show-sql: true`. Treat both as findings to address during the database stabilization task. Do not switch to `validate` until the agent has compared all existing JPA mappings with the target Neon schema and verified the schema is compatible. Never run `create`, `create-drop`, or destructive schema reset against a database containing data.
+
+### 16.4 Connection pooling rules
+
+Neon's pooled endpoint uses PgBouncer in transaction mode. The agent must:
+- Use the pooler for ordinary web application traffic when connection scaling benefits the deployment.
+- Keep transactions short and always use Spring's transaction boundaries correctly.
+- Avoid relying on connection/session state that must survive across transactions.
+- Avoid application logic that assumes temporary tables, session-level `SET` values, session advisory locks, or `LISTEN/NOTIFY` will persist on a pooled connection.
+- Use a direct endpoint for schema changes, `pg_dump`, `pg_restore`, and operations requiring session affinity.
+- Tune HikariCP `maximum-pool-size`, timeouts, and idle settings according to Neon limits and the number of application instances. Do not simply maximize the pool.
+- Test application startup, normal reads/writes, transaction rollback, and concurrent requests against the selected endpoint.
+
+If a connection issue occurs, inspect the actual JDBC URL shape (without printing its password), TLS, database/role selection, pooler suffix, Neon compute state, and connection limits. Do not solve connection errors by disabling SSL.
+
+### 16.5 Local PostgreSQL to Neon data migration
+
+The agent must distinguish **schema creation** from **data migration**. Do not assume the local database contains only disposable data.
+
+Before any migration:
+1. Ask the owner which local PostgreSQL database is authoritative and which Neon branch/database is the target.
+2. Confirm whether the Neon target is empty or already contains data.
+3. Inspect and report local PostgreSQL version, database name, schema, extensions, tables, constraints, indexes, sequences, and approximate row counts.
+4. Inspect the Neon target using read-only queries.
+5. Compare local and Neon schemas and report conflicts.
+6. Create a backup of the local source.
+7. Use a dedicated Neon development/staging branch for the first migration rehearsal.
+8. Obtain explicit owner approval before importing, overwriting, truncating, dropping, or replacing any target data.
+
+Use PostgreSQL-native tools where suitable:
+- `pg_dump` against the local source.
+- `pg_restore` or `psql` against the Neon **direct** endpoint.
+- Use SSL and avoid placing passwords directly in shell history or process arguments. Prefer a protected `.pgpass` file or a short-lived environment mechanism with restrictive file permissions.
+- Do not use the pooled endpoint for dump/restore operations.
+- Do not commit database dump files to Git.
+
+After import, verify:
+- Table and schema inventory.
+- Row counts for each migrated table.
+- Primary keys, foreign keys, unique constraints, and indexes.
+- Sequence/identity values are ahead of imported IDs.
+- Enum/check constraints and extensions.
+- Timezone and timestamp behavior.
+- Representative reads and writes through the Spring Boot application.
+- Referential integrity and application login behavior.
+- No secrets or private user data were accidentally copied into logs or Git.
+
+Provide a migration report with source, target, commands (redacted), backup location, counts, validation queries, discrepancies, and owner approval. Do not claim migration success based only on a successful `pg_restore` exit code.
+
+### 16.6 Schema change policy without an approved migration framework
+
+The repository currently has no Flyway or Liquibase dependency, and the owner has not approved either. Do not add one without asking.
+
+Until the owner approves a migration framework:
+- Inspect the existing schema and JPA mappings before each schema change.
+- Prepare a versioned, reviewed SQL change script under `docs/database/changes/` (or another agreed repository location).
+- Include the purpose, affected tables, preconditions, SQL, rollback/recovery notes, and post-change verification queries.
+- Maintain `docs/database/SCHEMA_CHANGELOG.md` with applied change identifiers and environment/date, without secrets.
+- Present the SQL and expected impact to the owner before applying it to Neon.
+- Apply schema changes using the direct Neon endpoint, in the approved environment only.
+- Verify the resulting schema and run the relevant tests.
+- Never rely on production `ddl-auto=update` as a migration system.
+
+If the project owner later approves Flyway or Liquibase, propose a separate adoption plan, baseline strategy, and reconciliation of the already-existing schema before adding dependencies. Never initialize a migration tool against a populated database without a reviewed baseline plan.
+
+### 16.7 Neon branches, backup, and recovery
+
+- Use separate Neon branches for development/staging where available.
+- Never treat a branch as a substitute for an independently verified backup.
+- Before risky schema/data operations, confirm the available recovery mechanism and retention window in the owner's Neon plan.
+- Before a production release, document backup/export and recovery steps.
+- Do not run point-in-time restore, branch reset, branch deletion, or production promotion without explicit owner approval.
+- A restore can overwrite data and schema; verify the intended target and recovery point before the owner performs it.
+- Record the last successful backup/export and a tested recovery procedure in release notes.
+
+### 16.8 Database security and operational checks
+
+- Use a least-privilege application database role; do not use an owner/admin role for normal runtime access when a restricted role is feasible.
+- Keep development, staging, and production credentials separate.
+- Rotate credentials after accidental exposure.
+- Restrict access to Neon projects and branches.
+- Do not return database exceptions, SQL, hostnames, or credentials to API clients.
+- Monitor connection saturation, query latency, compute usage, and failed connections.
+- Add indexes based on actual query patterns and verify query plans for important search endpoints.
+- Use transactions for multi-step business operations and constraints for invariants.
+- Test concurrent application submissions and other race-prone workflows against PostgreSQL, not only an in-memory substitute.
+
+### 16.9 Neon acceptance checklist
+
+The database integration task is complete only when all applicable checks are evidenced:
+
+- [ ] Neon project, branch, database, and role are confirmed by the owner.
+- [ ] Runtime configuration uses environment variables and SSL.
+- [ ] Application starts against the intended Neon development/staging target.
+- [ ] No credentials are committed or printed.
+- [ ] Existing local PostgreSQL behavior remains available through a separate profile/configuration when required.
+- [ ] Schema differences are documented and reconciled.
+- [ ] Production schema auto-mutation is disabled after reconciliation.
+- [ ] Pooled runtime connection and direct schema-operation connection are correctly separated where both are used.
+- [ ] Read/write, transaction rollback, and concurrency tests pass.
+- [ ] Data migration, if requested, has backup, approval, row-count, sequence, and integrity verification.
+- [ ] Recovery and operational notes are documented.
+- [ ] No production data was modified without explicit approval.
+
+---
+
+## 17. Neon-aware first task prompt
+
+Use this updated prompt for the coding agent's first session:
+
+```text
+You are the senior engineer continuing the existing HireFlow repository.
+
+Read AGENTS.md and docs/AGENTIC_AI_BUILD_SPEC.md completely before taking action.
+
+This is an existing Java 21 + Spring Boot 4.1.1 + Spring Security + JWT + Google OAuth2 + Spring Data JPA + PostgreSQL application. The owner intends to use Neon as the hosted PostgreSQL provider. Neon is still PostgreSQL: do not replace the database engine, rewrite persistence, or rebuild the application.
+
+FIRST TASK: PHASE 0 AUDIT ONLY. Do not implement features or modify the database.
+
+1. Inspect the complete repository and all relevant source/configuration/tests.
+2. Verify the actual auth, JWT, Google OAuth2, registration, role, and API behavior from code.
+3. Run the existing tests/build and report exact output.
+4. Inventory entities, repositories, schema assumptions, and existing database configuration.
+5. Inspect application.yml. Specifically report the risks of ddl-auto=update and show-sql=true.
+6. Confirm the project currently uses DB_URL, DB_USERNAME, and DB_PASSWORD.
+7. Prepare a Neon connection plan that distinguishes pooled runtime URL from direct schema-operation URL. Do not ask the owner to paste secrets into chat.
+8. Do not connect to, modify, migrate, reset, or seed any Neon database during this audit.
+9. Do not assume the local PostgreSQL database is empty or disposable.
+10. Do not add Flyway, Liquibase, microservices, or a modular monolith.
+11. Preserve JWT authentication, the current Google OAuth2 success contract, and exactly APPLICANT, JOB_PROVIDER, ADMIN.
+12. Keep the conventional layered Spring MVC architecture.
+13. Identify missing job, company, application, interview, notification, and admin modules.
+14. Produce a phased plan with exact files, database changes, API changes, security checks, and tests.
+15. Stop after the audit and wait for owner approval.
+
+Never invent files, endpoints, schema state, test results, or successful database operations.
+```
