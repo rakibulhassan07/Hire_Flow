@@ -11,8 +11,8 @@
 |---|---|---|---|
 | **Phase 0** | Repository Audit, Stabilization & Local/Neon Setup | `DONE` | Completed; `./mvnw clean verify` green |
 | **Phase 1** | Identity, Authentication & Authorization Hardening | `DONE` | Completed; `./mvnw clean verify` (`15/15`) & `JPA_DDL_AUTO=validate` on Neon green; `001` applied (`2026-12-16`) |
-| **Phase 2** | Applicant Profile Enrichment & Private Resume Management | `PENDING` | Awaiting owner approval to apply `001` to Neon (if desired) and start Phase 2 |
-| **Phase 3** | Company & Employer Onboarding | `PENDING` | Awaiting Phase 2 exit + 1:1 vs 1:N company ownership decision |
+| **Phase 2** | Applicant Profile Enrichment & Private Resume Management | `DONE` | Completed; `./mvnw clean verify` (`18/18`) & `JPA_DDL_AUTO=validate` on Neon green; `002` applied (`2026-12-16`) |
+| **Phase 3** | Company & Employer Onboarding | `PENDING` | Awaiting Phase 2 approval + 1:1 vs 1:N company ownership confirmation |
 | **Phase 4** | Job Posting, Taxonomy & Public Discovery | `PENDING` | Awaiting Phase 3 exit + job moderation policy decision |
 | **Phase 5** | Job Applications & Recruitment Pipeline | `PENDING` | Awaiting Phase 4 exit |
 | **Phase 6** | Saved Jobs, In-App Notifications, Async Email & Interviews | `PENDING` | Awaiting Phase 5 exit |
@@ -108,10 +108,10 @@ Full ER diagram, column specifications, and scripts live in [SCHEMA_DESIGN.md](.
 
 - **Database:** `applicant_educations`, `applicant_experiences`, `applicant_skills`, `applicant_certifications`, `resumes` (`docs/database/changes/002_phase2_applicant_profile_resumes.sql`).
 - **Tasks:**
-  - [ ] Add structured child entities, repositories, DTOs, mappers, and endpoints under `/api/v1/applicants/me/profile/**`.
-  - [ ] Implement `FileStorageService` + `LocalPrivateFileStorageService` (UUID keys outside static web root, magic-byte/MIME validation for PDF/DOCX, size limit, path-traversal protection).
-  - [ ] Implement `ResumeService` & endpoints (`GET/POST/DELETE /api/v1/applicants/me/resumes`, default toggle, authorized `GET /api/v1/resumes/{resumeId}/download`).
-  - [ ] Add profile completeness calculation and ownership/file-validation tests.
+  - [x] Add structured child entities, repositories, DTOs, mappers, and endpoints under `/api/v1/applicants/me/profile/**`.
+  - [x] Implement `FileStorageService` + `LocalPrivateFileStorageService` (UUID keys outside static web root, magic-byte/MIME validation for PDF/DOCX, size limit, path-traversal protection).
+  - [x] Implement `ResumeService`, `ResumeAccessPolicy`, & endpoints (`GET/POST/DELETE /api/v1/applicants/me/resumes`, default toggle, authorized `GET /api/v1/resumes/{resumeId}/download`).
+  - [x] Add `ProfileCompletenessCalculator` and ownership/file-validation tests (`LocalPrivateFileStorageServiceTest`, `ApplicantProfileAndResumeIntegrationTest`) — `18/18` passing (`./mvnw clean verify`).
 
 **Exit Criteria:** Applicants manage full structured profiles and multiple resumes safely; private download access control verified.
 

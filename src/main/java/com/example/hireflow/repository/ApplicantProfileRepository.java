@@ -10,5 +10,9 @@ public interface ApplicantProfileRepository
 
     Optional<ApplicantProfile> findByUserId(Long userId);
 
+    Optional<ApplicantProfile> findByUserIdAndDeletedAtIsNull(Long userId);
+
     boolean existsByUserId(Long userId);
+
+    boolean existsByUserIdAndDeletedAtIsNull(Long userId);
 }

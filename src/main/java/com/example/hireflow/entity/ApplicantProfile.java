@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -84,6 +85,18 @@ public class ApplicantProfile {
     @Column(name = "github_url", length = 500)
     private String githubUrl;
 
+    @Version
+    @Column(nullable = false)
+    @Builder.Default
+    private Long version = 0L;
+
+    @Column(name = "completeness_score", nullable = false)
+    @Builder.Default
+    private Integer completenessScore = 0;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
@@ -95,6 +108,12 @@ public class ApplicantProfile {
 
         LocalDateTime now = LocalDateTime.now();
 
+        if (availability == null) {
+            availability = AvailabilityStatus.IMMEDIATELY_AVAILABLE;
+        }
+        if (completenessScore == null) {
+            completenessScore = 0;
+        }
         createdAt = now;
         updatedAt = now;
     }

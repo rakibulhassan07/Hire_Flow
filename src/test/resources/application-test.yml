@@ -32,3 +32,6 @@ app:
   auth:
     email-verification-ttl-minutes: 1440
     password-reset-ttl-minutes: 30
+  storage:
+    local-dir: ${java.io.tmpdir}/hireflow-test-storage/resumes
+    max-resume-bytes: 5242880

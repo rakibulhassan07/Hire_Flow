@@ -3,6 +3,10 @@ spring:
     name: hireflow
   config:
     import: optional:file:.env[.properties]
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
   datasource:
     url: ${DB_URL}
@@ -52,4 +56,7 @@ app:
   auth:
     email-verification-ttl-minutes: 1440
     password-reset-ttl-minutes: 30
+  storage:
+    local-dir: ${APP_STORAGE_LOCAL_DIR:storage/resumes}
+    max-resume-bytes: ${APP_STORAGE_MAX_RESUME_BYTES:5242880}
 
