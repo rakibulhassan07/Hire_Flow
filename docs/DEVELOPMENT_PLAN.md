@@ -10,7 +10,7 @@
 | Phase | Title | Status | Gate / Blocker |
 |---|---|---|---|
 | **Phase 0** | Repository Audit, Stabilization & Local/Neon Setup | `DONE` | Completed; `./mvnw clean verify` green |
-| **Phase 1** | Identity, Authentication & Authorization Hardening | `DONE` | Completed; `./mvnw clean verify` green (`15/15` tests passing); `001_phase1_auth_tokens.sql` ready for Neon apply |
+| **Phase 1** | Identity, Authentication & Authorization Hardening | `DONE` | Completed; `./mvnw clean verify` (`15/15`) & `JPA_DDL_AUTO=validate` on Neon green; `001` applied (`2026-12-16`) |
 | **Phase 2** | Applicant Profile Enrichment & Private Resume Management | `PENDING` | Awaiting owner approval to apply `001` to Neon (if desired) and start Phase 2 |
 | **Phase 3** | Company & Employer Onboarding | `PENDING` | Awaiting Phase 2 exit + 1:1 vs 1:N company ownership decision |
 | **Phase 4** | Job Posting, Taxonomy & Public Discovery | `PENDING` | Awaiting Phase 3 exit + job moderation policy decision |

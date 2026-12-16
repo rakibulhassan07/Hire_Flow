@@ -7,7 +7,7 @@
 | Change ID | Phase | Description | SQL Script | Local Applied | Neon Dev Applied | Neon Prod Applied |
 |---|---|---|---|---|---|---|
 | `000_baseline` | Phase 0 | Baseline (`users`, `user_auth_accounts`, `applicant_profiles`) | [000_baseline_snapshot.sql](./changes/000_baseline_snapshot.sql) | Pending | Pending | Applied (`2026-12-16`) |
-| `001_phase1_auth_tokens` | Phase 1 | `users` (`token_version`, `last_login_at`, `uk_users_email_lower`), `email_verification_tokens`, `password_reset_tokens` | [001_phase1_auth_tokens.sql](./changes/001_phase1_auth_tokens.sql) | Pending | Pending | Pending |
+| `001_phase1_auth_tokens` | Phase 1 | `users` (`token_version`, `last_login_at`, `uk_users_email_lower`), `email_verification_tokens`, `password_reset_tokens` | [001_phase1_auth_tokens.sql](./changes/001_phase1_auth_tokens.sql) | Pending | Pending | Applied (`2026-12-16`) |
 | `002_phase2_applicant_profile_resumes` | Phase 2 | `applicant_profiles` extensions + `applicant_educations`, `applicant_experiences`, `applicant_skills`, `applicant_certifications`, `resumes` | [002_phase2_applicant_profile_resumes.sql](./changes/002_phase2_applicant_profile_resumes.sql) | Pending | Pending | Pending |
 | `003_phase3_companies` | Phase 3 | `companies`, `company_verifications` | [003_phase3_companies.sql](./changes/003_phase3_companies.sql) | Pending | Pending | Pending |
 | `004_phase4_jobs_discovery` | Phase 4 | `job_categories`, `skills`, `jobs`, `job_skills` + search indexes | [004_phase4_jobs_discovery.sql](./changes/004_phase4_jobs_discovery.sql) | Pending | Pending | Pending |
