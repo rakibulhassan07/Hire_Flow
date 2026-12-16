@@ -13,8 +13,8 @@
 | **Phase 1** | Identity, Authentication & Authorization Hardening | `DONE` | Completed; `./mvnw clean verify` (`15/15`) & `JPA_DDL_AUTO=validate` on Neon green; `001` applied (`2026-12-16`) |
 | **Phase 2** | Applicant Profile Enrichment & Private Resume Management | `DONE` | Completed; `./mvnw clean verify` (`18/18`) & `JPA_DDL_AUTO=validate` on Neon green; `002` applied (`2026-12-16`) |
 | **Phase 3** | Company & Employer Onboarding | `DONE` | Completed; `./mvnw clean verify` (`19/19`) & `JPA_DDL_AUTO=validate` on Neon green; `003` applied (`2026-12-16`) |
-| **Phase 4** | Job Posting, Taxonomy & Public Discovery | `PENDING` | Awaiting Phase 3 approval + job moderation policy confirmation |
-| **Phase 5** | Job Applications & Recruitment Pipeline | `PENDING` | Awaiting Phase 4 exit |
+| **Phase 4** | Job Posting, Taxonomy & Public Discovery | `DONE` | Completed; `./mvnw clean verify` (`21/21`) & `JPA_DDL_AUTO=validate` on Neon green; `004` applied (`2026-12-16`) |
+| **Phase 5** | Job Applications & Recruitment Pipeline | `PENDING` | Ready to start upon approval |
 | **Phase 6** | Saved Jobs, In-App Notifications, Async Email & Interviews | `PENDING` | Awaiting Phase 5 exit |
 | **Phase 7** | Admin Console, Moderation & Audit Logging | `PENDING` | Awaiting Phase 6 exit |
 | **Phase 8** | Frontend Application (`hireflow-frontend`) & E2E Integration | `PENDING` | Awaiting Phase 7 exit + UI stack & OAuth2 redirect decision |
@@ -136,10 +136,10 @@ Full ER diagram, column specifications, and scripts live in [SCHEMA_DESIGN.md](.
 
 - **Database:** `job_categories`, `skills`, `job_skills`, `jobs` with search/filter indexes (`docs/database/changes/004_phase4_jobs_discovery.sql`).
 - **Tasks:**
-  - [ ] Implement `Job`, `JobCategory`, `Skill`, and `JobStatusTransitionPolicy` in the service layer.
-  - [ ] Implement `ProviderJobController` (`/api/v1/provider/jobs/**`: CRUD, publish, pause, close, archive).
-  - [ ] Implement `PublicJobController` (`/api/v1/jobs`, `/api/v1/jobs/{jobIdOrSlug}`, `/api/v1/jobs/categories`) using `JobSpecification` with sort-field allowlist, page-size cap, `PUBLISHED` + non-expired filtering, and `salaryVisible` redaction.
-  - [ ] Add state-transition, combined-filter search, pagination, and ownership tests.
+  - [x] Implement `Job`, `JobCategory`, `Skill`, `JobSkill`, and `JobStatusTransitionPolicy` in the service layer.
+  - [x] Implement `ProviderJobController` (`/api/v1/provider/jobs/**`: CRUD, publish, pause, close, archive) and `AdminJobController` moderation/taxonomy.
+  - [x] Implement `PublicJobController` (`/api/v1/jobs`, `/api/v1/jobs/{jobIdOrSlug}`, `/api/v1/jobs/categories`, `/skills`) using `JobSpecification` with sort-field allowlist, page-size cap, `PUBLISHED` + non-expired filtering, and `salaryVisible` redaction.
+  - [x] Add state-transition, combined-filter search, pagination, and ownership tests (`JobStatusTransitionPolicyTest`, `JobAndDiscoveryIntegrationTest`) — `21/21` passing (`./mvnw clean verify`).
 
 **Exit Criteria:** Providers manage own jobs safely; public search returns only eligible published jobs with indexed queries.
 

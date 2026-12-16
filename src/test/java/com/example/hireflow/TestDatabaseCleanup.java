@@ -7,10 +7,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class TestDatabaseCleanup {
 
+    @Autowired private JobRepository jobRepository;
+    @Autowired private SkillRepository skillRepository;
+    @Autowired private JobCategoryRepository jobCategoryRepository;
     @Autowired private CompanyVerificationRepository companyVerificationRepository;
     @Autowired private CompanyRepository companyRepository;
     @Autowired private ApplicantCertificationRepository certificationRepository;
-    @Autowired private ApplicantSkillRepository skillRepository;
+    @Autowired private ApplicantSkillRepository skillProfileRepository;
     @Autowired private ApplicantExperienceRepository experienceRepository;
     @Autowired private ApplicantEducationRepository educationRepository;
     @Autowired private ResumeRepository resumeRepository;
@@ -21,10 +24,13 @@ public class TestDatabaseCleanup {
     @Autowired private UserRepository userRepository;
 
     public void resetAll() {
+        jobRepository.deleteAll();
+        skillRepository.deleteAll();
+        jobCategoryRepository.deleteAll();
         companyVerificationRepository.deleteAll();
         companyRepository.deleteAll();
         certificationRepository.deleteAll();
-        skillRepository.deleteAll();
+        skillProfileRepository.deleteAll();
         experienceRepository.deleteAll();
         educationRepository.deleteAll();
         resumeRepository.deleteAll();
