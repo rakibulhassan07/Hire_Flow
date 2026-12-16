@@ -1,0 +1,37 @@
+package com.example.hireflow;
+
+import com.example.hireflow.repository.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+@Component
+public class TestDatabaseCleanup {
+
+    @Autowired private CompanyVerificationRepository companyVerificationRepository;
+    @Autowired private CompanyRepository companyRepository;
+    @Autowired private ApplicantCertificationRepository certificationRepository;
+    @Autowired private ApplicantSkillRepository skillRepository;
+    @Autowired private ApplicantExperienceRepository experienceRepository;
+    @Autowired private ApplicantEducationRepository educationRepository;
+    @Autowired private ResumeRepository resumeRepository;
+    @Autowired private ApplicantProfileRepository profileRepository;
+    @Autowired private PasswordResetTokenRepository passwordResetTokenRepository;
+    @Autowired private EmailVerificationTokenRepository emailVerificationTokenRepository;
+    @Autowired private UserAuthAccountRepository userAuthAccountRepository;
+    @Autowired private UserRepository userRepository;
+
+    public void resetAll() {
+        companyVerificationRepository.deleteAll();
+        companyRepository.deleteAll();
+        certificationRepository.deleteAll();
+        skillRepository.deleteAll();
+        experienceRepository.deleteAll();
+        educationRepository.deleteAll();
+        resumeRepository.deleteAll();
+        profileRepository.deleteAll();
+        passwordResetTokenRepository.deleteAll();
+        emailVerificationTokenRepository.deleteAll();
+        userAuthAccountRepository.deleteAll();
+        userRepository.deleteAll();
+    }
+}

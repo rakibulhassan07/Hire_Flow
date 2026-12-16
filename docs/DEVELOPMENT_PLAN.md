@@ -12,8 +12,8 @@
 | **Phase 0** | Repository Audit, Stabilization & Local/Neon Setup | `DONE` | Completed; `./mvnw clean verify` green |
 | **Phase 1** | Identity, Authentication & Authorization Hardening | `DONE` | Completed; `./mvnw clean verify` (`15/15`) & `JPA_DDL_AUTO=validate` on Neon green; `001` applied (`2026-12-16`) |
 | **Phase 2** | Applicant Profile Enrichment & Private Resume Management | `DONE` | Completed; `./mvnw clean verify` (`18/18`) & `JPA_DDL_AUTO=validate` on Neon green; `002` applied (`2026-12-16`) |
-| **Phase 3** | Company & Employer Onboarding | `PENDING` | Awaiting Phase 2 approval + 1:1 vs 1:N company ownership confirmation |
-| **Phase 4** | Job Posting, Taxonomy & Public Discovery | `PENDING` | Awaiting Phase 3 exit + job moderation policy decision |
+| **Phase 3** | Company & Employer Onboarding | `DONE` | Completed; `./mvnw clean verify` (`19/19`) & `JPA_DDL_AUTO=validate` on Neon green; `003` applied (`2026-12-16`) |
+| **Phase 4** | Job Posting, Taxonomy & Public Discovery | `PENDING` | Awaiting Phase 3 approval + job moderation policy confirmation |
 | **Phase 5** | Job Applications & Recruitment Pipeline | `PENDING` | Awaiting Phase 4 exit |
 | **Phase 6** | Saved Jobs, In-App Notifications, Async Email & Interviews | `PENDING` | Awaiting Phase 5 exit |
 | **Phase 7** | Admin Console, Moderation & Audit Logging | `PENDING` | Awaiting Phase 6 exit |
@@ -122,10 +122,10 @@ Full ER diagram, column specifications, and scripts live in [SCHEMA_DESIGN.md](.
 
 - **Database:** `companies`, `company_verifications` (`docs/database/changes/003_phase3_companies.sql`).
 - **Tasks:**
-  - [ ] Implement `Company` entity, slug generator/uniqueness, and provider ownership rules (confirm 1:1 vs 1:N with owner).
-  - [ ] Implement `ProviderCompanyController` (`/api/v1/provider/companies/**`) protected by `hasRole('JOB_PROVIDER')`.
-  - [ ] Implement `PublicCompanyController` (`GET /api/v1/companies/{companySlug}`) exposing only public fields + `verificationStatus`.
-  - [ ] Add ownership, role, and verification-tampering tests.
+  - [x] Implement `Company` & `CompanyVerification` entities, `SlugUtil` uniqueness, and 1:1 provider ownership rules.
+  - [x] Implement `ProviderCompanyController` (`/api/v1/provider/companies/**`), logo upload (`LocalPrivateFileStorageService`), and `AdminCompanyController` (`/api/v1/admin/companies/**`) verification review.
+  - [x] Implement `PublicCompanyController` (`GET /api/v1/companies/{companySlug}`, `/logo`) exposing only public fields + `verificationStatus`.
+  - [x] Add ownership, role, logo validation, and verification-tampering tests (`CompanyIntegrationTest`, `LocalPrivateFileStorageServiceTest`) — `19/19` passing (`./mvnw clean verify`).
 
 **Exit Criteria:** Providers manage only their own company; public company pages work; verification state is server-controlled.
 

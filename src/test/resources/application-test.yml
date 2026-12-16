@@ -34,4 +34,6 @@ app:
     password-reset-ttl-minutes: 30
   storage:
     local-dir: ${java.io.tmpdir}/hireflow-test-storage/resumes
+    logos-dir: ${java.io.tmpdir}/hireflow-test-storage/logos
     max-resume-bytes: 5242880
+    max-logo-bytes: 2097152

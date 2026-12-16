@@ -58,5 +58,7 @@ app:
     password-reset-ttl-minutes: 30
   storage:
     local-dir: ${APP_STORAGE_LOCAL_DIR:storage/resumes}
+    logos-dir: ${APP_STORAGE_LOGOS_DIR:storage/logos}
     max-resume-bytes: ${APP_STORAGE_MAX_RESUME_BYTES:5242880}
+    max-logo-bytes: ${APP_STORAGE_MAX_LOGO_BYTES:2097152}
 

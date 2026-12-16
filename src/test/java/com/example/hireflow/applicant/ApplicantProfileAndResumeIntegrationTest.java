@@ -1,5 +1,6 @@
 package com.example.hireflow.applicant;
 
+import com.example.hireflow.TestDatabaseCleanup;
 import com.example.hireflow.entity.User;
 import com.example.hireflow.entity.type.AccountStatus;
 import com.example.hireflow.entity.type.RoleType;
@@ -65,6 +66,9 @@ class ApplicantProfileAndResumeIntegrationTest {
     private PasswordResetTokenRepository passwordResetTokenRepository;
 
     @Autowired
+    private TestDatabaseCleanup databaseCleanup;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     private MockMvc mockMvc;
@@ -76,15 +80,7 @@ class ApplicantProfileAndResumeIntegrationTest {
                 .addFilters(springSecurityFilterChain)
                 .build();
 
-        certificationRepository.deleteAll();
-        skillRepository.deleteAll();
-        experienceRepository.deleteAll();
-        educationRepository.deleteAll();
-        resumeRepository.deleteAll();
-        profileRepository.deleteAll();
-        passwordResetTokenRepository.deleteAll();
-        emailVerificationTokenRepository.deleteAll();
-        userRepository.deleteAll();
+        databaseCleanup.resetAll();
     }
 
     @Test

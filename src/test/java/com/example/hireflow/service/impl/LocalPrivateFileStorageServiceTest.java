@@ -22,7 +22,12 @@ class LocalPrivateFileStorageServiceTest {
 
     @Test
     void storesValidPdfAndValidDocxInsidePrivateRoot() throws Exception {
-        LocalPrivateFileStorageService storage = new LocalPrivateFileStorageService(tempDir.toString(), 5_242_880L);
+        LocalPrivateFileStorageService storage = new LocalPrivateFileStorageService(
+                tempDir.resolve("resumes").toString(),
+                tempDir.resolve("logos").toString(),
+                5_242_880L,
+                2_097_152L
+        );
 
         byte[] pdfBytes = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n".getBytes(StandardCharsets.US_ASCII);
         MockMultipartFile pdfFile = new MockMultipartFile("file", "my resume!.pdf", "application/pdf", pdfBytes);
@@ -31,7 +36,7 @@ class LocalPrivateFileStorageServiceTest {
         assertTrue(storedPdf.storageKey().endsWith(".pdf"));
         assertEquals("my_resume_.pdf", storedPdf.sanitizedFilename());
         assertEquals("application/pdf", storedPdf.contentType());
-        assertTrue(Files.exists(tempDir.resolve(storedPdf.storageKey())));
+        assertTrue(Files.exists(tempDir.resolve("resumes").resolve(storedPdf.storageKey())));
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
@@ -47,12 +52,23 @@ class LocalPrivateFileStorageServiceTest {
         );
         FileStorageService.StoredFile storedDocx = storage.storeResume(docxFile);
         assertTrue(storedDocx.storageKey().endsWith(".docx"));
-        assertTrue(Files.exists(tempDir.resolve(storedDocx.storageKey())));
+        assertTrue(Files.exists(tempDir.resolve("resumes").resolve(storedDocx.storageKey())));
+
+        byte[] pngBytes = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00};
+        MockMultipartFile pngFile = new MockMultipartFile("file", "logo.png", "image/png", pngBytes);
+        FileStorageService.StoredFile storedLogo = storage.storeCompanyLogo(pngFile);
+        assertTrue(storedLogo.storageKey().endsWith(".png"));
+        assertTrue(Files.exists(tempDir.resolve("logos").resolve(storedLogo.storageKey())));
     }
 
     @Test
     void rejectsSpoofedPdfExtensionAndExecutableAndTraversal() throws Exception {
-        LocalPrivateFileStorageService storage = new LocalPrivateFileStorageService(tempDir.toString(), 1024L);
+        LocalPrivateFileStorageService storage = new LocalPrivateFileStorageService(
+                tempDir.resolve("resumes").toString(),
+                tempDir.resolve("logos").toString(),
+                1024L,
+                1024L
+        );
 
         MockMultipartFile fakePdf = new MockMultipartFile("file", "malware.pdf", "application/pdf", "MZ-not-a-pdf".getBytes());
         assertThrows(BadRequestException.class, () -> storage.storeResume(fakePdf));

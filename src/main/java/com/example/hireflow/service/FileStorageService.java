@@ -7,7 +7,11 @@ public interface FileStorageService {
 
     StoredFile storeResume(MultipartFile file);
 
+    StoredFile storeCompanyLogo(MultipartFile file);
+
     Resource loadAsResource(String storageKey);
+
+    Resource loadLogoAsResource(String storageKey);
 
     void deleteQuietly(String storageKey);
 

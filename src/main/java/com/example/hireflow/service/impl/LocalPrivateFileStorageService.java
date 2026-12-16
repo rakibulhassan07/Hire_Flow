@@ -31,16 +31,25 @@ public class LocalPrivateFileStorageService implements FileStorageService {
 
     private static final String PDF_MIME = "application/pdf";
     private static final String DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    private static final String PNG_MIME = "image/png";
+    private static final String JPEG_MIME = "image/jpeg";
+    private static final String WEBP_MIME = "image/webp";
 
     private final Path rootDir;
+    private final Path logosRootDir;
     private final long maxResumeBytes;
+    private final long maxLogoBytes;
 
     public LocalPrivateFileStorageService(
             @Value("${app.storage.local-dir:storage/resumes}") String baseDir,
-            @Value("${app.storage.max-resume-bytes:5242880}") long maxResumeBytes
+            @Value("${app.storage.logos-dir:storage/logos}") String logosDir,
+            @Value("${app.storage.max-resume-bytes:5242880}") long maxResumeBytes,
+            @Value("${app.storage.max-logo-bytes:2097152}") long maxLogoBytes
     ) {
         this.rootDir = Paths.get(baseDir).toAbsolutePath().normalize();
+        this.logosRootDir = Paths.get(logosDir).toAbsolutePath().normalize();
         this.maxResumeBytes = maxResumeBytes;
+        this.maxLogoBytes = maxLogoBytes;
     }
 
     @Override
@@ -79,15 +88,57 @@ public class LocalPrivateFileStorageService implements FileStorageService {
     }
 
     @Override
+    public StoredFile storeCompanyLogo(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("Logo file must not be empty");
+        }
+        if (file.getSize() > maxLogoBytes) {
+            throw new BadRequestException("Logo file exceeds maximum allowed size of " + maxLogoBytes + " bytes");
+        }
+        String sanitizedName = sanitizeFilename(file.getOriginalFilename());
+        String ext = extractLogoExtension(sanitizedName);
+
+        byte[] content;
+        try {
+            content = file.getBytes();
+        } catch (IOException ex) {
+            throw new BadRequestException("Failed to read uploaded logo file");
+        }
+        if (content.length == 0 || content.length > maxLogoBytes) {
+            throw new BadRequestException("Invalid logo file size");
+        }
+
+        String verifiedMime = detectAndVerifyLogoMimeType(ext, content);
+        String storageKey = UUID.randomUUID() + "." + ext;
+        try {
+            Files.createDirectories(logosRootDir);
+            Path target = resolveSafePath(logosRootDir, storageKey);
+            Files.copy(new ByteArrayInputStream(content), target, StandardCopyOption.REPLACE_EXISTING);
+            return new StoredFile(storageKey, sanitizedName, verifiedMime, content.length);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not store logo file", ex);
+        }
+    }
+
+    @Override
     public Resource loadAsResource(String storageKey) {
-        Path path = resolveSafePath(storageKey);
+        return loadFromRoot(rootDir, storageKey, "Resume file not found");
+    }
+
+    @Override
+    public Resource loadLogoAsResource(String storageKey) {
+        return loadFromRoot(logosRootDir, storageKey, "Company logo not found");
+    }
+
+    private Resource loadFromRoot(Path baseRoot, String storageKey, String notFoundMsg) {
+        Path path = resolveSafePath(baseRoot, storageKey);
         if (!Files.exists(path) || !Files.isReadable(path)) {
-            throw new ResourceNotFoundException("Resume file not found");
+            throw new ResourceNotFoundException(notFoundMsg);
         }
         try {
             return new UrlResource(path.toUri());
         } catch (MalformedURLException ex) {
-            throw new ResourceNotFoundException("Resume file not found");
+            throw new ResourceNotFoundException(notFoundMsg);
         }
     }
 
@@ -103,14 +154,54 @@ public class LocalPrivateFileStorageService implements FileStorageService {
     }
 
     private Path resolveSafePath(String storageKey) {
+        return resolveSafePath(rootDir, storageKey);
+    }
+
+    private Path resolveSafePath(Path baseRoot, String storageKey) {
         if (storageKey == null || storageKey.isBlank() || storageKey.contains("..") || storageKey.contains("/") || storageKey.contains("\\")) {
             throw new BadRequestException("Invalid storage key");
         }
-        Path resolved = rootDir.resolve(storageKey).normalize();
-        if (!resolved.startsWith(rootDir)) {
+        Path resolved = baseRoot.resolve(storageKey).normalize();
+        if (!resolved.startsWith(baseRoot)) {
             throw new BadRequestException("Invalid storage path");
         }
         return resolved;
+    }
+
+    private String extractLogoExtension(String filename) {
+        int dotIdx = filename.lastIndexOf('.');
+        if (dotIdx <= 0 || dotIdx == filename.length() - 1) {
+            throw new BadRequestException("Logo must have a .png, .jpg, .jpeg, or .webp extension");
+        }
+        String ext = filename.substring(dotIdx + 1).toLowerCase(Locale.ROOT);
+        if (!ext.equals("png") && !ext.equals("jpg") && !ext.equals("jpeg") && !ext.equals("webp")) {
+            throw new BadRequestException("Only PNG, JPEG, and WEBP logo files are supported");
+        }
+        return ext;
+    }
+
+    private String detectAndVerifyLogoMimeType(String ext, byte[] content) {
+        if ("png".equals(ext)) {
+            byte[] pngSig = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+            if (content.length < pngSig.length || !startsWith(content, pngSig)) {
+                throw new BadRequestException("File content does not match PNG format");
+            }
+            return PNG_MIME;
+        }
+        if ("jpg".equals(ext) || "jpeg".equals(ext)) {
+            byte[] jpgSig = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
+            if (content.length < jpgSig.length || !startsWith(content, jpgSig)) {
+                throw new BadRequestException("File content does not match JPEG format");
+            }
+            return JPEG_MIME;
+        }
+        // WEBP: RIFF....WEBP
+        if (content.length < 12
+                || content[0] != 'R' || content[1] != 'I' || content[2] != 'F' || content[3] != 'F'
+                || content[8] != 'W' || content[9] != 'E' || content[10] != 'B' || content[11] != 'P') {
+            throw new BadRequestException("File content does not match WEBP format");
+        }
+        return WEBP_MIME;
     }
 
     private String sanitizeFilename(String rawFilename) {
