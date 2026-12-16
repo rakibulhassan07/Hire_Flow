@@ -7,6 +7,7 @@ import com.example.hireflow.entity.type.AuthProvider;
 import com.example.hireflow.entity.type.RoleType;
 import com.example.hireflow.repository.UserAuthAccountRepository;
 import com.example.hireflow.repository.UserRepository;
+import com.example.hireflow.security.EmailNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
@@ -34,7 +35,7 @@ public class CustomOAuth2UserService
 
         OidcUser oidcUser = delegate.loadUser(userRequest);
 
-        String email = oidcUser.getEmail();
+        String rawEmail = oidcUser.getEmail();
 
         String firstName = oidcUser.getGivenName();
 
@@ -42,11 +43,13 @@ public class CustomOAuth2UserService
 
         String providerUserId = oidcUser.getSubject();
 
-        if (email == null || email.isBlank()) {
+        if (rawEmail == null || rawEmail.isBlank()) {
             throw new OAuth2AuthenticationException(
                     "Email not provided by OAuth2 provider"
             );
         }
+
+        String email = EmailNormalizer.normalize(rawEmail);
 
         // Default fallback for nullable fields
         if (firstName == null || firstName.isBlank()) {
@@ -59,10 +62,10 @@ public class CustomOAuth2UserService
             providerUserId = email;
         }
 
-        // Find or create the User
+        // Find or create the User (never silently elevate roles)
         String finalFirstName = firstName;
         String finalLastName = lastName;
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseGet(() -> {
 
                     User newUser = User.builder()
@@ -72,10 +75,17 @@ public class CustomOAuth2UserService
                             .role(RoleType.APPLICANT)
                             .accountStatus(AccountStatus.ACTIVE)
                             .emailVerified(true)
+                            .tokenVersion(0)
                             .build();
 
                     return userRepository.save(newUser);
                 });
+
+        if (user.getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new OAuth2AuthenticationException(
+                    "Account is not active"
+            );
+        }
 
         // Find or create the UserAuthAccount link
         String finalProviderUserId = providerUserId;

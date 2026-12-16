@@ -5,6 +5,7 @@ import com.example.hireflow.entity.type.RoleType;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -53,6 +54,13 @@ public class User {
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified;
 
+    @Column(name = "token_version", nullable = false)
+    @Builder.Default
+    private Integer tokenVersion = 0;
+
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -64,6 +72,9 @@ public class User {
 
         LocalDateTime now = LocalDateTime.now();
 
+        if (tokenVersion == null) {
+            tokenVersion = 0;
+        }
         createdAt = now;
         updatedAt = now;
     }

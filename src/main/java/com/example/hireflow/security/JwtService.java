@@ -32,6 +32,8 @@ public class JwtService {
         Date expiryDate =
                 new Date(now.getTime() + expiration);
 
+        Integer tokenVersion = userDetails.getUser().getTokenVersion();
+
         return Jwts.builder()
                 .subject(userDetails.getUsername())
                 .claim("userId", userDetails.getUserId())
@@ -41,6 +43,7 @@ public class JwtService {
                                 .getRole()
                                 .name()
                 )
+                .claim("tokenVersion", tokenVersion != null ? tokenVersion : 0)
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(secretKey)
@@ -57,10 +60,25 @@ public class JwtService {
             String token,
             CustomUserDetails userDetails
     ) {
-        String username = extractUsername(token);
+        Claims claims = extractAllClaims(token);
+        String username = claims.getSubject();
 
-        return username.equals(userDetails.getUsername())
-                && !isTokenExpired(token);
+        if (username == null || !username.equalsIgnoreCase(userDetails.getUsername())) {
+            return false;
+        }
+        if (claims.getExpiration() == null || claims.getExpiration().before(new Date())) {
+            return false;
+        }
+        Integer claimVersion = claims.get("tokenVersion", Integer.class);
+        if (claimVersion != null) {
+            int currentVersion = userDetails.getUser().getTokenVersion() != null
+                    ? userDetails.getUser().getTokenVersion()
+                    : 0;
+            if (claimVersion != currentVersion) {
+                return false;
+            }
+        }
+        return userDetails.isEnabled() && userDetails.isAccountNonLocked();
     }
 
     private boolean isTokenExpired(String token) {

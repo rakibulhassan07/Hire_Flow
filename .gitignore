@@ -31,3 +31,22 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Environment & Secrets ###
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+### Database Dumps ###
+*.dump
+*.bak
+*.sql
+!docs/database/changes/*.sql
+
+### Local Storage / Uploads ###
+uploads/
+storage/
+.neon

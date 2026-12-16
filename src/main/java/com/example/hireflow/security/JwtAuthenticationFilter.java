@@ -44,10 +44,17 @@ public class JwtAuthenticationFilter
             if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
                 UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+                CustomUserDetails customUserDetails = (CustomUserDetails) userDetails;
 
-                if (jwtService.isTokenValid(token, (CustomUserDetails) userDetails)) {
+                if (customUserDetails.isEnabled()
+                        && customUserDetails.isAccountNonLocked()
+                        && jwtService.isTokenValid(token, customUserDetails)) {
 
-                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                            customUserDetails,
+                            null,
+                            customUserDetails.getAuthorities()
+                    );
 
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 

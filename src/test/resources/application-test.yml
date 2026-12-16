@@ -1,0 +1,34 @@
+# Isolated test profile (never point at Neon or production databases).
+# Defaults to in-memory H2 in PostgreSQL mode; override TEST_DB_* to run against an isolated PostgreSQL/Neon test branch.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:h2:mem:hireflow_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}
+    username: ${TEST_DB_USERNAME:sa}
+    password: ${TEST_DB_PASSWORD:}
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: test-google-client-id
+            client-secret: test-google-client-secret
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    open-in-view: false
+
+jwt:
+  secret: test-only-jwt-signing-key-at-least-32-bytes-long-for-hs256
+  expiration: 900000
+
+app:
+  cors:
+    allowed-origins: http://localhost:3000,http://localhost:5173
+  rate-limit:
+    enabled: false
+  auth:
+    email-verification-ttl-minutes: 1440
+    password-reset-ttl-minutes: 30

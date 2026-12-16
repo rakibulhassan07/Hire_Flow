@@ -18,10 +18,11 @@ public class CustomUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String email)
             throws UsernameNotFoundException {
 
-        User user = userRepository.findByEmail(email)
+        String normalizedEmail = EmailNormalizer.normalize(email);
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElseThrow(() ->
                         new UsernameNotFoundException(
-                                "User not found with email: " + email
+                                "User not found with email: " + normalizedEmail
                         )
                 );
 
