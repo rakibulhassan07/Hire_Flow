@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class TestDatabaseCleanup {
 
+    @Autowired private ApplicationStatusHistoryRepository applicationStatusHistoryRepository;
+    @Autowired private ApplicationRepository applicationRepository;
     @Autowired private JobRepository jobRepository;
     @Autowired private SkillRepository skillRepository;
     @Autowired private JobCategoryRepository jobCategoryRepository;
@@ -24,6 +26,8 @@ public class TestDatabaseCleanup {
     @Autowired private UserRepository userRepository;
 
     public void resetAll() {
+        applicationStatusHistoryRepository.deleteAll();
+        applicationRepository.deleteAll();
         jobRepository.deleteAll();
         skillRepository.deleteAll();
         jobCategoryRepository.deleteAll();

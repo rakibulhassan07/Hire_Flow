@@ -14,8 +14,8 @@
 | **Phase 2** | Applicant Profile Enrichment & Private Resume Management | `DONE` | Completed; `./mvnw clean verify` (`18/18`) & `JPA_DDL_AUTO=validate` on Neon green; `002` applied (`2026-12-16`) |
 | **Phase 3** | Company & Employer Onboarding | `DONE` | Completed; `./mvnw clean verify` (`19/19`) & `JPA_DDL_AUTO=validate` on Neon green; `003` applied (`2026-12-16`) |
 | **Phase 4** | Job Posting, Taxonomy & Public Discovery | `DONE` | Completed; `./mvnw clean verify` (`21/21`) & `JPA_DDL_AUTO=validate` on Neon green; `004` applied (`2026-12-16`) |
-| **Phase 5** | Job Applications & Recruitment Pipeline | `PENDING` | Ready to start upon approval |
-| **Phase 6** | Saved Jobs, In-App Notifications, Async Email & Interviews | `PENDING` | Awaiting Phase 5 exit |
+| **Phase 5** | Job Applications & Recruitment Pipeline | `DONE` | Completed; `./mvnw clean verify` (`23/23`) & `JPA_DDL_AUTO=validate` on Neon green; `005` applied (`2026-12-17`) |
+| **Phase 6** | Saved Jobs, In-App Notifications, Async Email & Interviews | `PENDING` | Ready to start upon approval |
 | **Phase 7** | Admin Console, Moderation & Audit Logging | `PENDING` | Awaiting Phase 6 exit |
 | **Phase 8** | Frontend Application (`hireflow-frontend`) & E2E Integration | `PENDING` | Awaiting Phase 7 exit + UI stack & OAuth2 redirect decision |
 | **Phase 9** | Neon PostgreSQL Migration, Hardening & Production Readiness | `PENDING` | Awaiting Phase 8 exit + Neon branch/credentials confirmation |
@@ -150,10 +150,10 @@ Full ER diagram, column specifications, and scripts live in [SCHEMA_DESIGN.md](.
 
 - **Database:** `applications` with unique `(job_id, applicant_user_id)`, `application_status_history` (`docs/database/changes/005_phase5_applications.sql`).
 - **Tasks:**
-  - [ ] Implement transactional `ApplicationService` (apply, withdraw, provider stage transitions, private internal notes, append-only history).
-  - [ ] Update `ResumeService` authorization so owning providers can download resumes attached to applications for their jobs.
-  - [ ] Implement `ApplicantApplicationController` and `ProviderApplicationController`.
-  - [ ] Add duplicate/concurrent-submission, expired-job rejection, internal-notes redaction, and cross-user ownership tests.
+  - [x] Implement transactional `ApplicationService` (apply, withdraw, provider stage transitions via `ApplicationStatusTransitionPolicy`, private internal notes, append-only `ApplicationStatusHistory`).
+  - [x] Implement `ApplicationResumeAccessPolicy` so owning providers can download resumes attached to applications for their jobs.
+  - [x] Implement `ApplicantApplicationController` and `ProviderApplicationController`.
+  - [x] Add duplicate/concurrent-submission, expired-job rejection, internal-notes redaction, and cross-user ownership tests (`ApplicationStatusTransitionPolicyTest`, `ApplicationPipelineIntegrationTest`) — `23/23` passing (`./mvnw clean verify`).
 
 **Exit Criteria:** Zero duplicate applications; full pipeline transitions & append-only history tested end-to-end.
 
