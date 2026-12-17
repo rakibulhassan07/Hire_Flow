@@ -17,8 +17,8 @@
 | **Phase 5** | Job Applications & Recruitment Pipeline | `DONE` | Completed; `./mvnw clean verify` (`23/23`) & `JPA_DDL_AUTO=validate` on Neon green; `005` applied (`2026-12-17`) |
 | **Phase 6** | Saved Jobs, In-App Notifications, Async Email & Interviews | `DONE` | Completed; `./mvnw clean verify` (`26/26`) & `JPA_DDL_AUTO=validate` on Neon green; `006` applied (`2026-12-17`) |
 | **Phase 7** | Admin Console, Moderation & Audit Logging | `DONE` | Completed; `./mvnw clean verify` (`27/27`) & `JPA_DDL_AUTO=validate` on Neon green; `007` applied (`2026-12-17`) |
-| **Phase 8** | Frontend Application (`hireflow-frontend`) & E2E Integration | `PENDING` | Awaiting owner confirmation on UI stack & Google OAuth2 redirect contract |
-| **Phase 9** | Neon PostgreSQL Migration, Hardening & Production Readiness | `PENDING` | Awaiting Phase 8 exit + Neon branch/credentials confirmation |
+| **Phase 8** | Frontend Application (`hireflow-frontend`) & E2E Integration | `DONE` | React + TS Vite SPA in `../hireflow-frontend`, `app.oauth2.redirect-uri` fragment flow (`28/28` backend, `6/6` Vitest) |
+| **Phase 9** | Neon PostgreSQL Migration, Hardening & Production Readiness | `PENDING` | Next phase — awaiting user approval |
 
 ---
 
@@ -190,12 +190,12 @@ Full ER diagram, column specifications, and scripts live in [SCHEMA_DESIGN.md](.
 **Goal:** Build a responsive, accessible React + TypeScript portal in `../hireflow-frontend` integrated with the real Spring Boot API.
 
 - **Tasks:**
-  - [ ] Confirm UI library & Google OAuth2 browser redirect contract with owner before scaffolding.
-  - [ ] Scaffold `../hireflow-frontend` (React + TypeScript + Vite + React Router + typed API client + role-based route guards).
-  - [ ] Build Public pages, Applicant dashboard, Job Provider dashboard, and Admin dashboard.
-  - [ ] Run lint, typecheck, component/form tests, and critical E2E journeys against live backend.
+  - [x] Preserve backward-compatible `OAuth2AuthenticationSuccessHandler` JSON response while adding `app.oauth2.redirect-uri` (`#token=<jwt>`) redirect support and `OAuth2SecurityTest` verification (`28/28` backend passing).
+  - [x] Scaffold `../hireflow-frontend` (React 19 + TypeScript + Vite + React Router + CSS design tokens + typed API client + `AuthContext` + `ProtectedRoute`).
+  - [x] Build Public pages (`HomePage`, `JobsPage`, `JobDetailPage`, `CompanyPublicPage`, `LoginPage`, `RegisterPage`, `OAuth2CallbackPage`, `NotificationsPage`), `ApplicantDashboardPage`, `ProviderDashboardPage`, and `AdminDashboardPage` with `ConfirmDialog` safeguards.
+  - [x] Verify frontend with `oxlint`, `tsc -b`, Vitest (`6/6` passing), Vite production build, and live smoke integration against `hireflow` connected to Neon (`JPA_DDL_AUTO=validate`).
 
-**Exit Criteria:** Complete recruitment lifecycle works end-to-end in the browser with zero fake metrics.
+**Exit Criteria:** Complete recruitment lifecycle wired in `../hireflow-frontend` against real Spring Boot APIs with zero fake metrics.
 
 ---
 

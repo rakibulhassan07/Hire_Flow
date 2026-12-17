@@ -56,6 +56,8 @@ app:
   auth:
     email-verification-ttl-minutes: 1440
     password-reset-ttl-minutes: 30
+  oauth2:
+    redirect-uri: ${APP_OAUTH2_REDIRECT_URI:}
   storage:
     local-dir: ${APP_STORAGE_LOCAL_DIR:storage/resumes}
     logos-dir: ${APP_STORAGE_LOGOS_DIR:storage/logos}

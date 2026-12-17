@@ -11,6 +11,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
@@ -18,15 +20,32 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
 @Component
-@RequiredArgsConstructor
 public class OAuth2AuthenticationSuccessHandler
         implements AuthenticationSuccessHandler {
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final String redirectUri;
+
+    public OAuth2AuthenticationSuccessHandler(JwtService jwtService, UserRepository userRepository) {
+        this(jwtService, userRepository, "");
+    }
+
+    @Autowired
+    public OAuth2AuthenticationSuccessHandler(
+            JwtService jwtService,
+            UserRepository userRepository,
+            @Value("${app.oauth2.redirect-uri:}") String redirectUri
+    ) {
+        this.jwtService = jwtService;
+        this.userRepository = userRepository;
+        this.redirectUri = redirectUri != null ? redirectUri.trim() : "";
+    }
 
     @Override
     @Transactional
@@ -68,6 +87,12 @@ public class OAuth2AuthenticationSuccessHandler
 
         CustomUserDetails userDetails = new CustomUserDetails(user);
         String token = jwtService.generateToken(userDetails);
+
+        if (!redirectUri.isBlank()) {
+            String targetUrl = redirectUri + "#token=" + URLEncoder.encode(token, StandardCharsets.UTF_8);
+            response.sendRedirect(targetUrl);
+            return;
+        }
 
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
