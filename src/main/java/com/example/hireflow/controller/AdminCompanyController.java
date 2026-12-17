@@ -2,6 +2,7 @@ package com.example.hireflow.controller;
 
 import com.example.hireflow.dto.company.CompanyProviderResponse;
 import com.example.hireflow.dto.company.CompanyVerificationDecisionRequest;
+import com.example.hireflow.entity.type.VerificationStatus;
 import com.example.hireflow.security.CustomUserDetails;
 import com.example.hireflow.service.CompanyService;
 import jakarta.validation.Valid;
@@ -21,6 +22,14 @@ import org.springframework.web.bind.annotation.*;
 public class AdminCompanyController {
 
     private final CompanyService companyService;
+
+    @GetMapping
+    public ResponseEntity<Page<CompanyProviderResponse>> listCompanies(
+            @RequestParam(required = false) VerificationStatus status,
+            @PageableDefault(size = 20) Pageable pageable
+    ) {
+        return ResponseEntity.ok(companyService.listAdminCompanies(status, pageable));
+    }
 
     @GetMapping("/pending")
     public ResponseEntity<Page<CompanyProviderResponse>> listPendingCompanies(

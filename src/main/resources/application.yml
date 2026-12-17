@@ -58,6 +58,9 @@ app:
     password-reset-ttl-minutes: 30
   oauth2:
     redirect-uri: ${APP_OAUTH2_REDIRECT_URI:}
+  audit:
+    retention-days: ${AUDIT_RETENTION_DAYS:10}
+    cleanup-cron: ${AUDIT_CLEANUP_CRON:0 0 2 * * *}
   storage:
     local-dir: ${APP_STORAGE_LOCAL_DIR:storage/resumes}
     logos-dir: ${APP_STORAGE_LOGOS_DIR:storage/logos}

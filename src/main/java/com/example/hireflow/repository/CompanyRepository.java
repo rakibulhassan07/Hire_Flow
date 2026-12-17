@@ -25,6 +25,8 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     List<Company> findAllByOwnerUserIdAndDeletedAtIsNull(Long ownerUserId);
 
+    Page<Company> findAllByDeletedAtIsNull(Pageable pageable);
+
     Page<Company> findAllByVerificationStatusAndDeletedAtIsNull(VerificationStatus status, Pageable pageable);
 
     long countByDeletedAtIsNull();

@@ -173,6 +173,14 @@ public class CompanyService {
     // --- Admin Verification Controls ---
 
     @Transactional(readOnly = true)
+    public Page<CompanyProviderResponse> listAdminCompanies(VerificationStatus status, Pageable pageable) {
+        Page<Company> page = status == null
+                ? companyRepository.findAllByDeletedAtIsNull(pageable)
+                : companyRepository.findAllByVerificationStatusAndDeletedAtIsNull(status, pageable);
+        return page.map(companyMapper::toProviderResponse);
+    }
+
+    @Transactional(readOnly = true)
     public Page<CompanyProviderResponse> listPendingCompanies(Pageable pageable) {
         return companyRepository.findAllByVerificationStatusAndDeletedAtIsNull(VerificationStatus.PENDING, pageable)
                 .map(companyMapper::toProviderResponse);

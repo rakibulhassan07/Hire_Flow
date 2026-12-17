@@ -38,6 +38,8 @@ class AdminConsoleIntegrationTest {
     @Autowired private UserRepository userRepository;
     @Autowired private CompanyRepository companyRepository;
     @Autowired private JobRepository jobRepository;
+    @Autowired private AuditLogRepository auditLogRepository;
+    @Autowired private com.example.hireflow.service.AuditLogService auditLogService;
     @Autowired private PasswordEncoder passwordEncoder;
 
     private MockMvc mockMvc;
@@ -101,6 +103,12 @@ class AdminConsoleIntegrationTest {
                     .andExpect(status().isForbidden());
             mockMvc.perform(get("/api/v1/admin/audit-logs").header("Authorization", "Bearer " + nonAdminToken))
                     .andExpect(status().isForbidden());
+            mockMvc.perform(get("/api/v1/admin/companies").header("Authorization", "Bearer " + nonAdminToken))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(delete("/api/v1/admin/audit-logs/1").header("Authorization", "Bearer " + nonAdminToken))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(delete("/api/v1/admin/audit-logs/cleanup").header("Authorization", "Bearer " + nonAdminToken))
+                    .andExpect(status().isForbidden());
         }
 
         // Applicant submits abuse report against pendingJob; non-existent target returns 404
@@ -151,6 +159,13 @@ class AdminConsoleIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accountStatus\":\"SUSPENDED\"}"))
                 .andExpect(status().isBadRequest());
+
+        // Admin can list all companies regardless of status or filter by status
+        mockMvc.perform(get("/api/v1/admin/companies")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].verificationStatus").value("PENDING"));
 
         // Admin verifies company, moderates job, creates & toggles category, resolves report, and suspends applicant
         mockMvc.perform(patch("/api/v1/admin/companies/" + company.getId() + "/verification")
@@ -205,16 +220,52 @@ class AdminConsoleIntegrationTest {
                 .andExpect(status().isUnauthorized());
 
         // Audit logs captured all 6 actions
-        mockMvc.perform(get("/api/v1/admin/audit-logs")
+        MvcResult logsRes = mockMvc.perform(get("/api/v1/admin/audit-logs")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content.length()").value(6));
+                .andExpect(jsonPath("$.content.length()").value(6))
+                .andReturn();
 
         mockMvc.perform(get("/api/v1/admin/audit-logs?targetType=USER&targetId=" + applicant.getId())
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].action").value("USER_STATUS_CHANGED"));
+
+        Number firstLogId = JsonPath.read(logsRes.getResponse().getContentAsString(), "$.content[0].id");
+
+        // Admin can delete an individual audit log
+        mockMvc.perform(delete("/api/v1/admin/audit-logs/" + firstLogId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isNoContent());
+
+        // Admin can prune keeping only latest 2 logs
+        mockMvc.perform(delete("/api/v1/admin/audit-logs/cleanup?keepLatest=2")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deletedCount").value(3));
+
+        mockMvc.perform(get("/api/v1/admin/audit-logs")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2));
+
+        // Automatic 10-day retention removes expired audit logs while keeping recent ones
+        com.example.hireflow.entity.AuditLog expiredLog = com.example.hireflow.entity.AuditLog.builder()
+                .actorUser(admin)
+                .actorRole(RoleType.ADMIN)
+                .action("OLD_ACTION")
+                .targetType("SYSTEM")
+                .targetId(1L)
+                .createdAt(Instant.now().minus(11, ChronoUnit.DAYS))
+                .build();
+        auditLogRepository.saveAndFlush(expiredLog);
+        auditLogService.purgeExpiredAuditLogs();
+
+        mockMvc.perform(get("/api/v1/admin/audit-logs")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2));
     }
 
     private User createUser(String email, String password, RoleType role) {

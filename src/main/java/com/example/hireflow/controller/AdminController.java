@@ -89,6 +89,23 @@ public class AdminController {
         return ResponseEntity.ok(auditLogService.listAuditLogs(targetType, targetId, pageable));
     }
 
+    @DeleteMapping("/audit-logs/{logId}")
+    public ResponseEntity<Void> deleteAuditLog(@PathVariable Long logId) {
+        auditLogService.deleteAuditLog(logId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/audit-logs/cleanup")
+    public ResponseEntity<AuditLogCleanupResponse> cleanupAuditLogs(
+            @RequestParam(required = false) Integer olderThanDays,
+            @RequestParam(required = false) Integer keepLatest
+    ) {
+        Integer effectiveDays = (olderThanDays == null && keepLatest == null)
+                ? Integer.valueOf(10)
+                : olderThanDays;
+        return ResponseEntity.ok(auditLogService.cleanupAuditLogs(effectiveDays, keepLatest));
+    }
+
     private Long getUserId(Authentication authentication) {
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
         return userDetails.getUserId();
