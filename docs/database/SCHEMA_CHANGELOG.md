@@ -12,5 +12,5 @@
 | `003_phase3_companies` | Phase 3 | `companies`, `company_verifications` | [003_phase3_companies.sql](./changes/003_phase3_companies.sql) | Pending | Pending | Applied (`2026-12-16`) |
 | `004_phase4_jobs_discovery` | Phase 4 | `job_categories`, `skills`, `jobs`, `job_skills` + search indexes | [004_phase4_jobs_discovery.sql](./changes/004_phase4_jobs_discovery.sql) | Pending | Pending | Applied (`2026-12-16`) |
 | `005_phase5_applications` | Phase 5 | `applications` (`uk_applications_job_applicant`), `application_status_history` | [005_phase5_applications.sql](./changes/005_phase5_applications.sql) | Pending | Pending | Applied (`2026-12-17`) |
-| `006_phase6_saved_interviews_notifications` | Phase 6 | `saved_jobs`, `interviews`, `notifications` | [006_phase6_saved_interviews_notifications.sql](./changes/006_phase6_saved_interviews_notifications.sql) | Pending | Pending | Pending |
+| `006_phase6_saved_interviews_notifications` | Phase 6 | `saved_jobs`, `interviews`, `notifications` | [006_phase6_saved_interviews_notifications.sql](./changes/006_phase6_saved_interviews_notifications.sql) | Pending | Pending | Applied (`2026-12-17`) |
 | `007_phase7_admin_moderation_audit` | Phase 7 | `reports`, `audit_logs` | [007_phase7_admin_moderation_audit.sql](./changes/007_phase7_admin_moderation_audit.sql) | Pending | Pending | Pending |

@@ -15,8 +15,8 @@
 | **Phase 3** | Company & Employer Onboarding | `DONE` | Completed; `./mvnw clean verify` (`19/19`) & `JPA_DDL_AUTO=validate` on Neon green; `003` applied (`2026-12-16`) |
 | **Phase 4** | Job Posting, Taxonomy & Public Discovery | `DONE` | Completed; `./mvnw clean verify` (`21/21`) & `JPA_DDL_AUTO=validate` on Neon green; `004` applied (`2026-12-16`) |
 | **Phase 5** | Job Applications & Recruitment Pipeline | `DONE` | Completed; `./mvnw clean verify` (`23/23`) & `JPA_DDL_AUTO=validate` on Neon green; `005` applied (`2026-12-17`) |
-| **Phase 6** | Saved Jobs, In-App Notifications, Async Email & Interviews | `PENDING` | Ready to start upon approval |
-| **Phase 7** | Admin Console, Moderation & Audit Logging | `PENDING` | Awaiting Phase 6 exit |
+| **Phase 6** | Saved Jobs, In-App Notifications, Async Email & Interviews | `DONE` | Completed; `./mvnw clean verify` (`26/26`) & `JPA_DDL_AUTO=validate` on Neon green; `006` applied (`2026-12-17`) |
+| **Phase 7** | Admin Console, Moderation & Audit Logging | `PENDING` | Ready to start upon approval |
 | **Phase 8** | Frontend Application (`hireflow-frontend`) & E2E Integration | `PENDING` | Awaiting Phase 7 exit + UI stack & OAuth2 redirect decision |
 | **Phase 9** | Neon PostgreSQL Migration, Hardening & Production Readiness | `PENDING` | Awaiting Phase 8 exit + Neon branch/credentials confirmation |
 
@@ -164,10 +164,10 @@ Full ER diagram, column specifications, and scripts live in [SCHEMA_DESIGN.md](.
 
 - **Database:** `saved_jobs`, `interviews`, `notifications` (`docs/database/changes/006_phase6_saved_interviews_notifications.sql`).
 - **Tasks:**
-  - [ ] Implement `SavedJobService` & `/api/v1/applicants/me/saved-jobs/**` endpoints.
-  - [ ] Implement `InterviewService` & endpoints with strict participant-only meeting-link access control.
-  - [ ] Implement `NotificationService` (in-app inbox + `@TransactionalEventListener(AFTER_COMMIT)` + `@Async` retryable email without resume attachments + `dedup_key`).
-  - [ ] Add tests for saved-job uniqueness, interview access/time validation, and notification deduplication.
+  - [x] Implement `SavedJobService` & `/api/v1/applicants/me/saved-jobs/**` endpoints.
+  - [x] Implement `InterviewService`, `ProviderInterviewController`, & `ApplicantInterviewController` with strict participant-only meeting-link access control.
+  - [x] Implement `NotificationService`, `NotificationController`, `NotificationEventListener` (`AFTER_COMMIT`), and `AsyncNotificationEmailExecutor` (retryable async delivery + `dedup_key` idempotency).
+  - [x] Add tests for saved-job uniqueness, interview access/time validation, email retry, and notification deduplication (`AsyncNotificationEmailExecutorTest`, `SavedJobsInterviewsNotificationsIntegrationTest`) — `26/26` passing (`./mvnw clean verify`).
 
 **Exit Criteria:** Saved jobs, interviews, and deduplicated in-app/async email notifications verified.
 

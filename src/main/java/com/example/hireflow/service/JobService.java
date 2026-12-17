@@ -4,6 +4,7 @@ import com.example.hireflow.dto.job.*;
 import com.example.hireflow.entity.*;
 import com.example.hireflow.entity.type.EmploymentType;
 import com.example.hireflow.entity.type.JobStatus;
+import com.example.hireflow.entity.type.NotificationEventType;
 import com.example.hireflow.entity.type.VerificationStatus;
 import com.example.hireflow.entity.type.WorkplaceType;
 import com.example.hireflow.exception.BadRequestException;
@@ -12,6 +13,7 @@ import com.example.hireflow.exception.ResourceNotFoundException;
 import com.example.hireflow.mapper.JobMapper;
 import com.example.hireflow.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -45,6 +47,7 @@ public class JobService {
     private final UserRepository userRepository;
     private final JobMapper jobMapper;
     private final JobStatusTransitionPolicy transitionPolicy;
+    private final ApplicationEventPublisher eventPublisher;
 
     public JobProviderResponse createJob(Long providerUserId, JobCreateRequest request) {
         Company company = companyRepository.findByOwnerUserIdAndDeletedAtIsNull(providerUserId)
@@ -295,7 +298,31 @@ public class JobService {
             job.setPublishedAt(Instant.now());
         }
 
-        return jobMapper.toProviderResponse(jobRepository.save(job));
+        Job saved = jobRepository.saveAndFlush(job);
+        if (request.status() == JobStatus.PUBLISHED || request.status() == JobStatus.REJECTED) {
+            NotificationEventType eventType = request.status() == JobStatus.PUBLISHED
+                    ? NotificationEventType.JOB_APPROVED
+                    : NotificationEventType.JOB_REJECTED;
+            String title = request.status() == JobStatus.PUBLISHED
+                    ? "Job approved: " + saved.getTitle()
+                    : "Job rejected: " + saved.getTitle();
+            String msg = request.status() == JobStatus.PUBLISHED
+                    ? "Your job posting '" + saved.getTitle() + "' is now published."
+                    : "Your job posting '" + saved.getTitle() + "' was rejected"
+                    + (note != null ? ": " + note : ".");
+            eventPublisher.publishEvent(new NotificationDomainEvent(
+                    saved.getCreatedByUser().getId(),
+                    eventType,
+                    title,
+                    msg,
+                    "JOB",
+                    saved.getId(),
+                    "job-mod:" + saved.getId() + ":v" + saved.getVersion(),
+                    true
+            ));
+        }
+
+        return jobMapper.toProviderResponse(saved);
     }
 
     public JobCategoryResponse createCategory(CategoryCreateRequest request) {

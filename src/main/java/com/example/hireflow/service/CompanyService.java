@@ -4,6 +4,7 @@ import com.example.hireflow.dto.company.*;
 import com.example.hireflow.entity.Company;
 import com.example.hireflow.entity.CompanyVerification;
 import com.example.hireflow.entity.User;
+import com.example.hireflow.entity.type.NotificationEventType;
 import com.example.hireflow.entity.type.RoleType;
 import com.example.hireflow.entity.type.VerificationStatus;
 import com.example.hireflow.exception.BadRequestException;
@@ -14,6 +15,7 @@ import com.example.hireflow.repository.CompanyRepository;
 import com.example.hireflow.repository.CompanyVerificationRepository;
 import com.example.hireflow.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,6 +37,7 @@ public class CompanyService {
     private final UserRepository userRepository;
     private final CompanyMapper companyMapper;
     private final FileStorageService fileStorageService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CompanyProviderResponse createCompany(Long providerUserId, CompanyCreateRequest request) {
         User owner = getProviderUser(providerUserId);
@@ -219,7 +222,19 @@ public class CompanyService {
                 .notes(notes)
                 .reviewedAt(now)
                 .build();
-        verificationRepository.save(audit);
+        CompanyVerification savedAudit = verificationRepository.save(audit);
+
+        eventPublisher.publishEvent(new NotificationDomainEvent(
+                saved.getOwnerUser().getId(),
+                NotificationEventType.COMPANY_VERIFICATION_RESULT,
+                "Company verification " + request.status().name().toLowerCase(Locale.ROOT),
+                "Verification status for " + saved.getName() + " is now " + request.status()
+                        + (notes != null ? ": " + notes : "."),
+                "COMPANY",
+                saved.getId(),
+                "co-ver:" + savedAudit.getId(),
+                true
+        ));
 
         return companyMapper.toProviderResponse(saved);
     }

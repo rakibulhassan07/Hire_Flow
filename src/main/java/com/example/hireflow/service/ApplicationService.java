@@ -4,6 +4,7 @@ import com.example.hireflow.dto.application.*;
 import com.example.hireflow.entity.*;
 import com.example.hireflow.entity.type.ApplicationStatus;
 import com.example.hireflow.entity.type.JobStatus;
+import com.example.hireflow.entity.type.NotificationEventType;
 import com.example.hireflow.entity.type.RoleType;
 import com.example.hireflow.exception.BadRequestException;
 import com.example.hireflow.exception.DuplicateResourceException;
@@ -11,6 +12,7 @@ import com.example.hireflow.exception.ResourceNotFoundException;
 import com.example.hireflow.mapper.ApplicationMapper;
 import com.example.hireflow.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -40,6 +42,7 @@ public class ApplicationService {
     private final ApplicationStatusTransitionPolicy transitionPolicy;
     private final ApplicationMapper applicationMapper;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ApplicationApplicantResponse apply(Long applicantUserId, ApplicationCreateRequest request) {
         User applicant = getUserWithRole(applicantUserId, RoleType.APPLICANT, "Only applicants can apply for jobs");
@@ -86,6 +89,27 @@ public class ApplicationService {
                 .reason("Application submitted")
                 .build();
         historyRepository.save(initialHistory);
+
+        eventPublisher.publishEvent(new NotificationDomainEvent(
+                applicant.getId(),
+                NotificationEventType.APPLICATION_SUBMITTED,
+                "Application submitted for " + job.getTitle(),
+                "Your application for " + job.getTitle() + " at " + job.getCompany().getName() + " has been submitted.",
+                "APPLICATION",
+                saved.getId(),
+                "app-sub:" + saved.getId(),
+                true
+        ));
+        eventPublisher.publishEvent(new NotificationDomainEvent(
+                job.getCreatedByUser().getId(),
+                NotificationEventType.NEW_APPLICATION_RECEIVED,
+                "New application for " + job.getTitle(),
+                applicant.getFirstName() + " " + applicant.getLastName() + " applied for " + job.getTitle() + ".",
+                "APPLICATION",
+                saved.getId(),
+                "app-new:" + saved.getId(),
+                true
+        ));
 
         return toApplicantResponse(saved);
     }
@@ -191,7 +215,18 @@ public class ApplicationService {
                 .changedByUser(provider)
                 .reason(trimOrNull(request.reason()))
                 .build();
-        historyRepository.save(history);
+        ApplicationStatusHistory savedHistory = historyRepository.save(history);
+
+        eventPublisher.publishEvent(new NotificationDomainEvent(
+                saved.getApplicantUser().getId(),
+                NotificationEventType.APPLICATION_STATUS_CHANGED,
+                "Application status updated: " + saved.getJob().getTitle(),
+                "Your application status changed from " + previous + " to " + request.status() + ".",
+                "APPLICATION",
+                saved.getId(),
+                "app-status:" + saved.getId() + ":h" + savedHistory.getId(),
+                true
+        ));
 
         return toProviderResponse(saved);
     }
