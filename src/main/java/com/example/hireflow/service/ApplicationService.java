@@ -43,6 +43,7 @@ public class ApplicationService {
     private final ApplicationMapper applicationMapper;
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditLogService auditLogService;
 
     public ApplicationApplicantResponse apply(Long applicantUserId, ApplicationCreateRequest request) {
         User applicant = getUserWithRole(applicantUserId, RoleType.APPLICANT, "Only applicants can apply for jobs");
@@ -216,6 +217,15 @@ public class ApplicationService {
                 .reason(trimOrNull(request.reason()))
                 .build();
         ApplicationStatusHistory savedHistory = historyRepository.save(history);
+
+        auditLogService.record(
+                providerUserId,
+                "APPLICATION_STATUS_CHANGED",
+                "APPLICATION",
+                saved.getId(),
+                Map.of("fromStatus", previous.name(), "toStatus", request.status().name()),
+                null
+        );
 
         eventPublisher.publishEvent(new NotificationDomainEvent(
                 saved.getApplicantUser().getId(),

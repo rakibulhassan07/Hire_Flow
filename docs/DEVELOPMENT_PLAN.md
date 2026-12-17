@@ -16,8 +16,8 @@
 | **Phase 4** | Job Posting, Taxonomy & Public Discovery | `DONE` | Completed; `./mvnw clean verify` (`21/21`) & `JPA_DDL_AUTO=validate` on Neon green; `004` applied (`2026-12-16`) |
 | **Phase 5** | Job Applications & Recruitment Pipeline | `DONE` | Completed; `./mvnw clean verify` (`23/23`) & `JPA_DDL_AUTO=validate` on Neon green; `005` applied (`2026-12-17`) |
 | **Phase 6** | Saved Jobs, In-App Notifications, Async Email & Interviews | `DONE` | Completed; `./mvnw clean verify` (`26/26`) & `JPA_DDL_AUTO=validate` on Neon green; `006` applied (`2026-12-17`) |
-| **Phase 7** | Admin Console, Moderation & Audit Logging | `PENDING` | Ready to start upon approval |
-| **Phase 8** | Frontend Application (`hireflow-frontend`) & E2E Integration | `PENDING` | Awaiting Phase 7 exit + UI stack & OAuth2 redirect decision |
+| **Phase 7** | Admin Console, Moderation & Audit Logging | `DONE` | Completed; `./mvnw clean verify` (`27/27`) & `JPA_DDL_AUTO=validate` on Neon green; `007` applied (`2026-12-17`) |
+| **Phase 8** | Frontend Application (`hireflow-frontend`) & E2E Integration | `PENDING` | Awaiting owner confirmation on UI stack & Google OAuth2 redirect contract |
 | **Phase 9** | Neon PostgreSQL Migration, Hardening & Production Readiness | `PENDING` | Awaiting Phase 8 exit + Neon branch/credentials confirmation |
 
 ---
@@ -178,9 +178,9 @@ Full ER diagram, column specifications, and scripts live in [SCHEMA_DESIGN.md](.
 
 - **Database:** `job_reports` / `user_reports`, `audit_logs` (`docs/database/changes/007_phase7_admin_moderation_audit.sql`).
 - **Tasks:**
-  - [ ] Implement `AuditLogService` and wire across admin moderation, company verification, and user status actions.
-  - [ ] Implement `AdminController` (`/api/v1/admin/**`, `hasRole('ADMIN')`) for dashboard metrics, user status, company verification, job moderation, reports, taxonomy, and audit logs.
-  - [ ] Add strict 403 tests for non-admin roles and audit persistence tests.
+  - [x] Implement `AuditLogService` and wire across admin moderation, company verification, application status changes, and user status actions.
+  - [x] Implement `AdminController`, `ReportController`, `AdminService`, and `ReportService` (`/api/v1/admin/**`, `hasRole('ADMIN')`) for dashboard metrics, user status, company verification, job moderation, reports, taxonomy, and audit logs.
+  - [x] Add strict 403 tests for non-admin roles and audit persistence tests (`AdminConsoleIntegrationTest`) — `27/27` passing (`./mvnw clean verify`).
 
 **Exit Criteria:** All admin workflows role-protected, audited, and using real database metrics.
 

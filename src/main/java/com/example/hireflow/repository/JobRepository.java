@@ -22,4 +22,8 @@ public interface JobRepository extends JpaRepository<Job, Long>, JpaSpecificatio
     Page<Job> findAllByCreatedByUserIdAndDeletedAtIsNull(Long createdByUserId, Pageable pageable);
 
     Page<Job> findAllByStatusAndDeletedAtIsNull(JobStatus status, Pageable pageable);
+
+    long countByDeletedAtIsNull();
+
+    long countByStatusAndDeletedAtIsNull(JobStatus status);
 }

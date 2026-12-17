@@ -24,8 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +40,7 @@ public class CompanyService {
     private final CompanyMapper companyMapper;
     private final FileStorageService fileStorageService;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditLogService auditLogService;
 
     public CompanyProviderResponse createCompany(Long providerUserId, CompanyCreateRequest request) {
         User owner = getProviderUser(providerUserId);
@@ -223,6 +226,14 @@ public class CompanyService {
                 .reviewedAt(now)
                 .build();
         CompanyVerification savedAudit = verificationRepository.save(audit);
+
+        Map<String, Object> auditMeta = new LinkedHashMap<>();
+        auditMeta.put("previousStatus", previous.name());
+        auditMeta.put("newStatus", request.status().name());
+        if (notes != null) {
+            auditMeta.put("notes", notes);
+        }
+        auditLogService.record(adminUserId, "COMPANY_VERIFICATION_DECISION", "COMPANY", saved.getId(), auditMeta, null);
 
         eventPublisher.publishEvent(new NotificationDomainEvent(
                 saved.getOwnerUser().getId(),

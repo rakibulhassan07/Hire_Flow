@@ -48,6 +48,7 @@ public class JobService {
     private final JobMapper jobMapper;
     private final JobStatusTransitionPolicy transitionPolicy;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditLogService auditLogService;
 
     public JobProviderResponse createJob(Long providerUserId, JobCreateRequest request) {
         Company company = companyRepository.findByOwnerUserIdAndDeletedAtIsNull(providerUserId)
@@ -285,10 +286,11 @@ public class JobService {
                 .map(jobMapper::toProviderResponse);
     }
 
-    public JobProviderResponse moderateJob(Long jobId, JobModerationRequest request) {
+    public JobProviderResponse moderateJob(Long adminUserId, Long jobId, JobModerationRequest request) {
         Job job = jobRepository.findByIdAndDeletedAtIsNull(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found"));
 
+        JobStatus previous = job.getStatus();
         String note = trimOrNull(request.moderationNote());
         transitionPolicy.validateAdminModeration(job, request.status(), note);
 
@@ -299,6 +301,15 @@ public class JobService {
         }
 
         Job saved = jobRepository.saveAndFlush(job);
+
+        Map<String, Object> meta = new LinkedHashMap<>();
+        meta.put("previousStatus", previous.name());
+        meta.put("newStatus", request.status().name());
+        if (note != null) {
+            meta.put("moderationNote", note);
+        }
+        auditLogService.record(adminUserId, "JOB_MODERATION_DECISION", "JOB", saved.getId(), meta, null);
+
         if (request.status() == JobStatus.PUBLISHED || request.status() == JobStatus.REJECTED) {
             NotificationEventType eventType = request.status() == JobStatus.PUBLISHED
                     ? NotificationEventType.JOB_APPROVED
@@ -325,7 +336,7 @@ public class JobService {
         return jobMapper.toProviderResponse(saved);
     }
 
-    public JobCategoryResponse createCategory(CategoryCreateRequest request) {
+    public JobCategoryResponse createCategory(Long adminUserId, CategoryCreateRequest request) {
         String name = request.name().trim();
         if (categoryRepository.existsByNameIgnoreCase(name)) {
             throw new DuplicateResourceException("Category already exists: " + name);
@@ -342,7 +353,16 @@ public class JobService {
                 .slug(slug)
                 .isActive(true)
                 .build();
-        return jobMapper.toCategoryResponse(categoryRepository.save(category));
+        JobCategory saved = categoryRepository.save(category);
+        auditLogService.record(
+                adminUserId,
+                "CATEGORY_CREATED",
+                "JOB_CATEGORY",
+                saved.getId(),
+                Map.of("name", saved.getName(), "slug", saved.getSlug()),
+                null
+        );
+        return jobMapper.toCategoryResponse(saved);
     }
 
     private Job getOwnedJob(Long providerUserId, Long jobId) {
